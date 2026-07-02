@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Boxes, Inbox, LogOut } from "lucide-react";
+import { BarChart3, Boxes, Images, Inbox, LogOut } from "lucide-react";
 
 import { logoutAdmin } from "@/app/admin/actions";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -20,6 +20,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link className="button-secondary h-10 text-sm" href="/admin/products">
                 <Boxes size={16} aria-hidden />
                 Products
+              </Link>
+              <Link className="button-secondary h-10 text-sm" href="/admin/hero-slides">
+                <Images size={16} aria-hidden />
+                Hero Slides
               </Link>
               <Link className="button-secondary h-10 text-sm" href="/admin/inquiries">
                 <Inbox size={16} aria-hidden />

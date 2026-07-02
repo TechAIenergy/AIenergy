@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeDollarSign, BatteryCharging, Home, ShieldCheck, SunMedium, Zap } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, BatteryCharging, Home, ShieldCheck, SunMedium } from "lucide-react";
 
+import { HeroImageCarousel } from "@/components/hero-image-carousel";
 import { ProductCard } from "@/components/product-card";
+import { getHeroSlides } from "@/lib/hero-slides";
 import { getFeaturedProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ const benefits = [
 ];
 
 export default async function HomePage() {
-  const products = await getFeaturedProducts();
+  const [products, heroSlides] = await Promise.all([getFeaturedProducts(), getHeroSlides()]);
 
   return (
     <>
@@ -38,7 +39,7 @@ export default async function HomePage() {
               Australian solar battery storage specialists
             </div>
             <h1 className="text-5xl font-black leading-[1.03] tracking-normal text-ink md:text-7xl">
-              AI Energy
+              AI Energy DEV
             </h1>
             <p className="mt-6 max-w-2xl text-xl leading-8 text-slate-600">
               Professional solar battery guidance for homes and small businesses wanting smarter storage, clearer
@@ -66,29 +67,7 @@ export default async function HomePage() {
               ))}
             </dl>
           </div>
-          <div className="relative min-h-[430px] overflow-hidden rounded-lg bg-ink shadow-soft">
-            <Image
-              src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1400&q=85"
-              alt="Solar panels on an Australian-style home roof"
-              fill
-              priority
-              className="object-cover opacity-70"
-              sizes="(min-width: 1024px) 46vw, 100vw"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/70 to-transparent p-6 text-white">
-              <div className="grid gap-3 rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-energy-green text-ink">
-                    <Zap size={20} aria-hidden />
-                  </span>
-                  <div>
-                    <p className="font-black">Built for high-intent customers</p>
-                    <p className="text-sm text-slate-200">Products, specs, pricing, and inquiry flow in one place.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <HeroImageCarousel slides={heroSlides} />
         </div>
       </section>
 

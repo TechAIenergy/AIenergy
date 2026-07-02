@@ -5,13 +5,18 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { InquiryStatus } from "@prisma/client";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 
 import { clearAdminSession, requireAdmin, setAdminSession } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 
 export type ProductActionState = {
+  ok: boolean;
+  message: string;
+};
+
+export type HeroSlideActionState = {
   ok: boolean;
   message: string;
 };
@@ -33,8 +38,18 @@ const productSchema = z.object({
   isActive: z.boolean().default(false)
 });
 
-const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
-const PRODUCT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const heroSlideSchema = z.object({
+  title: z.string().trim().optional(),
+  text: z.string().trim().optional(),
+  alt: z.string().trim().optional(),
+  href: z.string().trim().optional(),
+  imageUrl: z.string().trim().url("Image URL must be a valid URL.").optional().or(z.literal("")),
+  sortOrder: z.coerce.number().int().default(0),
+  isActive: z.boolean().default(false)
+});
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
 export async function loginAdmin(_: unknown, formData: FormData) {
   const email = String(formData.get("email") || "").toLowerCase().trim();
@@ -80,7 +95,7 @@ async function productDataFromForm(formData: FormData) {
   }
 
   const slug = parsed.data.slug ? slugify(parsed.data.slug) : slugify(parsed.data.name);
-  const uploadedImage = await uploadProductImage(formData.get("imageFile"), slug);
+  const uploadedImage = await uploadPublicImage(formData.get("imageFile"), `products/${slug}`, "Product image");
   if (!uploadedImage.ok) return uploadedImage;
 
   return {
@@ -122,22 +137,140 @@ export async function updateProduct(
   redirect("/admin/products");
 }
 
-async function uploadProductImage(fileValue: FormDataEntryValue | null, slug: string) {
+export async function createHeroSlide(_: HeroSlideActionState, formData: FormData): Promise<HeroSlideActionState> {
+  await requireAdmin();
+
+  const parsed = heroSlideSchema.safeParse({
+    title: formData.get("title") || undefined,
+    text: formData.get("text") || undefined,
+    alt: formData.get("alt") || undefined,
+    href: formData.get("href") || undefined,
+    imageUrl: formData.get("imageUrl") || "",
+    sortOrder: formData.get("sortOrder") || 0,
+    isActive: formData.get("isActive") === "on"
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().fieldErrors.imageUrl?.[0] || "Please check the hero slide form and try again."
+    };
+  }
+
+  const titleSlug = slugify(parsed.data.title || parsed.data.alt || "hero-slide");
+  const uploadedImage = await uploadPublicImage(formData.get("imageFile"), `hero-slides/${titleSlug}`, "Hero slide image");
+  if (!uploadedImage.ok) return uploadedImage;
+
+  const imageUrl = uploadedImage.url || parsed.data.imageUrl || null;
+  if (!imageUrl) {
+    return {
+      ok: false,
+      message: "Upload a hero slide image or provide an image URL."
+    };
+  }
+
+  await prisma.heroSlide.create({
+    data: {
+      imageUrl,
+      alt: parsed.data.alt || null,
+      title: parsed.data.title || null,
+      text: parsed.data.text || null,
+      href: parsed.data.href || null,
+      sortOrder: parsed.data.sortOrder,
+      isActive: parsed.data.isActive
+    }
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin/hero-slides");
+
+  return {
+    ok: true,
+    message: "Hero slide saved."
+  };
+}
+
+export async function updateHeroSlide(
+  id: string,
+  _: HeroSlideActionState,
+  formData: FormData
+): Promise<HeroSlideActionState> {
+  await requireAdmin();
+
+  const existingSlide = await prisma.heroSlide.findUnique({ where: { id } });
+  if (!existingSlide) {
+    return {
+      ok: false,
+      message: "Hero slide could not be found."
+    };
+  }
+
+  const parsed = heroSlideSchema.safeParse({
+    title: formData.get("title") || undefined,
+    text: formData.get("text") || undefined,
+    alt: formData.get("alt") || undefined,
+    href: formData.get("href") || undefined,
+    imageUrl: formData.get("imageUrl") || "",
+    sortOrder: formData.get("sortOrder") || 0,
+    isActive: formData.get("isActive") === "on"
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().fieldErrors.imageUrl?.[0] || "Please check the hero slide form and try again."
+    };
+  }
+
+  const titleSlug = slugify(parsed.data.title || parsed.data.alt || "hero-slide");
+  const uploadedImage = await uploadPublicImage(formData.get("imageFile"), `hero-slides/${titleSlug}`, "Hero slide image");
+  if (!uploadedImage.ok) return uploadedImage;
+
+  const imageUrl = uploadedImage.url || parsed.data.imageUrl || existingSlide.imageUrl;
+
+  await prisma.heroSlide.update({
+    where: { id },
+    data: {
+      imageUrl,
+      alt: parsed.data.alt || null,
+      title: parsed.data.title || null,
+      text: parsed.data.text || null,
+      href: parsed.data.href || null,
+      sortOrder: parsed.data.sortOrder,
+      isActive: parsed.data.isActive
+    }
+  });
+
+  if (uploadedImage.url && existingSlide.imageUrl.includes(".blob.vercel-storage.com")) {
+    try {
+      await del(existingSlide.imageUrl);
+    } catch (error) {
+      console.warn("Old hero slide image could not be deleted from Vercel Blob.", error);
+    }
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/hero-slides");
+  revalidatePath(`/admin/hero-slides/${id}`);
+  redirect("/admin/hero-slides");
+}
+
+async function uploadPublicImage(fileValue: FormDataEntryValue | null, pathPrefix: string, label: string) {
   if (!(fileValue instanceof File) || fileValue.size === 0) {
     return { ok: true, url: null } as const;
   }
 
-  if (!PRODUCT_IMAGE_TYPES.includes(fileValue.type)) {
+  if (!IMAGE_TYPES.includes(fileValue.type)) {
     return {
       ok: false,
-      message: "Product image must be a JPG, PNG, WebP, or AVIF file."
+      message: `${label} must be a JPG, PNG, WebP, or AVIF file.`
     } as const;
   }
 
-  if (fileValue.size > MAX_PRODUCT_IMAGE_BYTES) {
+  if (fileValue.size > MAX_IMAGE_BYTES) {
     return {
       ok: false,
-      message: "Product image must be 5 MB or smaller."
+      message: `${label} must be 5 MB or smaller.`
     } as const;
   }
 
@@ -149,13 +282,45 @@ async function uploadProductImage(fileValue: FormDataEntryValue | null, slug: st
   }
 
   const extension = fileValue.name.split(".").pop()?.toLowerCase() || "jpg";
-  const blob = await put(`products/${slug}.${extension}`, fileValue, {
-    access: "public",
-    addRandomSuffix: true,
-    contentType: fileValue.type
-  });
+  let blob;
+  try {
+    blob = await put(`${pathPrefix}.${extension}`, fileValue, {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: fileValue.type
+    });
+  } catch (error) {
+    console.error(`${label} upload failed.`, error);
+    return {
+      ok: false,
+      message:
+        `${label} upload failed. Check that BLOB_READ_WRITE_TOKEN belongs to an existing public Vercel Blob store, or use the Image URL field.`
+    } as const;
+  }
 
   return { ok: true, url: blob.url } as const;
+}
+
+export async function deleteHeroSlide(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+
+  const slide = await prisma.heroSlide.findUnique({ where: { id } });
+  if (!slide) return;
+
+  await prisma.heroSlide.delete({ where: { id } });
+
+  if (slide.imageUrl.includes(".blob.vercel-storage.com")) {
+    try {
+      await del(slide.imageUrl);
+    } catch (error) {
+      console.warn("Hero slide image could not be deleted from Vercel Blob.", error);
+    }
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/hero-slides");
 }
 
 export async function deleteProduct(formData: FormData) {
