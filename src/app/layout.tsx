@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 const navItems = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
+  { href: "/#stc-calculator", label: "Calculator" },
   { href: "/contact", label: "Inquiry" }
 ];
 
