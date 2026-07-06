@@ -113,14 +113,14 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-ink py-16 text-white">
+      <section className="border-t border-slate-200 bg-white py-16">
         <div className="container-shell flex flex-wrap items-center justify-between gap-6">
           <div>
             <div className="mb-2 flex items-center gap-2 text-energy-green">
               <Home size={20} aria-hidden />
               <span className="text-sm font-bold uppercase tracking-[0.16em]">Ready for quotes</span>
             </div>
-            <h2 className="text-3xl font-black">Turn product interest into qualified inquiries.</h2>
+            <h2 className="text-3xl font-black text-ink">Turn product interest into qualified inquiries.</h2>
           </div>
           <Link href="/contact" className="button-primary">
             Start an inquiry

@@ -53,7 +53,13 @@ export function HeroImageCarousel({ slides }: { slides: HeroCarouselSlide[] }) {
   return (
     <div className="relative min-h-[430px] overflow-hidden rounded-lg bg-white shadow-soft">
       {activeSlide.href ? (
-        <Link href={activeSlide.href} className="absolute inset-0 z-10 block" aria-label={activeSlide.title || activeSlide.alt}>
+        <Link
+          href={activeSlide.href}
+          className="absolute inset-0 z-10 block"
+          aria-label={activeSlide.title || activeSlide.alt}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {imageLayers}
         </Link>
       ) : (

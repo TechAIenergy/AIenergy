@@ -21,6 +21,11 @@ export type HeroSlideActionState = {
   message: string;
 };
 
+export type BrandingActionState = {
+  ok: boolean;
+  message: string;
+};
+
 const productSchema = z.object({
   name: z.string().trim().min(2, "Product name must contain at least 2 characters."),
   slug: z.string().optional(),
@@ -46,6 +51,11 @@ const heroSlideSchema = z.object({
   imageUrl: z.string().trim().url("Image URL must be a valid URL.").optional().or(z.literal("")),
   sortOrder: z.coerce.number().int().default(0),
   isActive: z.boolean().default(false)
+});
+
+const brandingSchema = z.object({
+  alt: z.string().trim().optional(),
+  imageUrl: z.string().trim().url("Image URL must be a valid URL.").optional().or(z.literal(""))
 });
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -253,6 +263,66 @@ export async function updateHeroSlide(
   revalidatePath("/admin/hero-slides");
   revalidatePath(`/admin/hero-slides/${id}`);
   redirect("/admin/hero-slides");
+}
+
+export async function updateSiteLogo(_: BrandingActionState, formData: FormData): Promise<BrandingActionState> {
+  await requireAdmin();
+
+  const parsed = brandingSchema.safeParse({
+    alt: formData.get("alt") || undefined,
+    imageUrl: formData.get("imageUrl") || ""
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().fieldErrors.imageUrl?.[0] || "Please check the branding form and try again."
+    };
+  }
+
+  const existingAsset = await prisma.siteAsset.findUnique({
+    where: { key: "primary-logo" }
+  });
+
+  const uploadedImage = await uploadPublicImage(formData.get("imageFile"), "branding/primary-logo", "Site logo");
+  if (!uploadedImage.ok) return uploadedImage;
+
+  const imageUrl = uploadedImage.url || parsed.data.imageUrl || existingAsset?.imageUrl || null;
+  if (!imageUrl) {
+    return {
+      ok: false,
+      message: "Upload a logo image or provide an image URL."
+    };
+  }
+
+  await prisma.siteAsset.upsert({
+    where: { key: "primary-logo" },
+    update: {
+      imageUrl,
+      alt: parsed.data.alt || null
+    },
+    create: {
+      key: "primary-logo",
+      imageUrl,
+      alt: parsed.data.alt || null
+    }
+  });
+
+  if (uploadedImage.url && existingAsset?.imageUrl.includes(".blob.vercel-storage.com")) {
+    try {
+      await del(existingAsset.imageUrl);
+    } catch (error) {
+      console.warn("Old site logo could not be deleted from Vercel Blob.", error);
+    }
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/branding");
+
+  return {
+    ok: true,
+    message: "Site logo updated."
+  };
 }
 
 async function uploadPublicImage(fileValue: FormDataEntryValue | null, pathPrefix: string, label: string) {
