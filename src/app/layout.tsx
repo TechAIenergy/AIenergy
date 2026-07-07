@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, Menu } from "lucide-react";
+import { Mail, MapPin, Menu, Phone } from "lucide-react";
 
 import "./globals.css";
 import { getSiteLogo } from "@/lib/site-branding";
@@ -75,9 +75,9 @@ async function BrandMark({
     <Image
       src={currentLogo.imageUrl}
       alt={currentLogo.alt}
-      width={120}
-      height={36}
-      className="h-7 w-auto max-w-[120px] object-contain"
+      width={150}
+      height={45}
+      className="h-8 w-auto max-w-[150px] object-contain"
     />
   );
 }
@@ -95,7 +95,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <BrandMark currentLogo={currentLogo} size="large" />
               </span>
               <span>
-                <span className="block text-xl font-black tracking-normal text-ink">AI Energy</span>
+                <span className="block text-xl font-black tracking-normal text-ink">AI ENERGY</span>
                 <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                   Solar Battery Australia
                 </span>
@@ -139,37 +139,50 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
         <main>{children}</main>
 
-        <footer className="border-t border-slate-200 bg-white py-10">
-          <div className="container-shell grid gap-6 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
-            <div>
-              <div className="mb-3 flex items-center gap-1.5 text-lg font-black text-ink">
-                <BrandMark currentLogo={currentLogo} size="small" />
-                AI Energy
+        <footer className="border-t border-slate-200/80 bg-white/92 py-6 backdrop-blur">
+          <div className="container-shell">
+            <div className="grid gap-3.5 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
+              <div>
+                <div className="mb-1.5 flex items-center gap-2 text-xl font-black leading-none text-ink">
+                  <BrandMark currentLogo={currentLogo} size="small" />
+                  <span className="-translate-y-[2px]">AI ENERGY</span>
+                </div>
+                <div className="mt-2.5 grid gap-1 text-sm leading-5 text-slate-600">
+                  <p className="flex items-start gap-2">
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-energy-green" aria-hidden />
+                    <span>1/17 Brumby St, Seven Hills NSW 2147</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Phone size={16} className="shrink-0 text-energy-green" aria-hidden />
+                    <span>(02) 8360 3660</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Mail size={16} className="shrink-0 text-energy-green" aria-hidden />
+                    <span>info@aienergygroup.com.au</span>
+                  </p>
+                </div>
               </div>
-              <p className="max-w-md text-sm leading-6 text-slate-600">
-                Solar battery product guidance, pricing transparency, and inquiry support for Australian homes and
-                small businesses.
-              </p>
-            </div>
-            <div>
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">Explore</h2>
-              <div className="grid gap-2 text-sm text-slate-600">
-                <Link href="/products" className="hover:text-ink">
-                  Products
-                </Link>
-                <Link href="/contact" className="hover:text-ink">
-                  Make an inquiry
-                </Link>
-                <Link href="/admin" className="hover:text-ink">
-                  Admin login
-                </Link>
+              <div>
+                <h2 className="mb-1.5 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">Explore</h2>
+                <div className="grid gap-1.25 text-sm text-slate-600">
+                  <Link href="/products" className="hover:text-ink">
+                    Products
+                  </Link>
+                  <Link href="/contact" className="hover:text-ink">
+                    Make an inquiry
+                  </Link>
+                </div>
+              </div>
+              <div>
+                <h2 className="mb-1.5 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">Coverage</h2>
+                <p className="text-sm leading-5 text-slate-600">
+                  Solar battery product guidance, pricing transparency, and inquiry support for Australian homes and
+                  small businesses.
+                </p>
               </div>
             </div>
-            <div>
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.16em] text-slate-500">Coverage</h2>
-              <p className="text-sm leading-6 text-slate-600">
-                Built for Australian solar battery searches, comparison pages, and product-led SEO growth.
-              </p>
+            <div className="mt-5 border-t border-slate-200 pt-3 text-sm text-slate-500">
+              © 2026 AI ENERGY Group Pty Ltd. All rights reserved.
             </div>
           </div>
         </footer>
