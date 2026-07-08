@@ -181,7 +181,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 </p>
               </div>
             </div>
-            <div className="mt-5 border-t border-slate-200 pt-3 text-sm text-slate-500">
+            <div className="mt-5 border-t border-slate-200 pt-3 text-center text-sm text-slate-500">
               © 2026 AI ENERGY Group Pty Ltd. All rights reserved.
             </div>
           </div>

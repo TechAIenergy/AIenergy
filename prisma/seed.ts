@@ -17,6 +17,7 @@ const products = [
     weight: "130 kg",
     description:
       "A premium home solar battery option for customers wanting integrated inverter capability, whole-home backup potential, and a well-known battery platform.",
+    cardDescription: "Premium battery platform with integrated inverter capability and whole-home backup potential.",
     imageUrl: "https://images.unsplash.com/photo-1497440001374-f26997328c1b?auto=format&fit=crop&w=1200&q=85",
     isFeatured: true,
     isActive: true,
@@ -39,6 +40,7 @@ const products = [
     weight: "114 kg",
     description:
       "A modular solar battery system suited to Australian homes looking for flexible capacity, strong value, and trusted inverter compatibility.",
+    cardDescription: "Modular battery storage for homes seeking flexible capacity and strong value.",
     imageUrl: "https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=1200&q=85",
     isFeatured: true,
     isActive: true,
@@ -61,6 +63,7 @@ const products = [
     weight: "167 kg",
     description:
       "A scalable battery storage platform for homeowners who want proven LFP chemistry and broad compatibility with selected inverter ecosystems.",
+    cardDescription: "Scalable LFP storage designed for inverter flexibility and dependable home backup.",
     imageUrl: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=85",
     isFeatured: true,
     isActive: true,

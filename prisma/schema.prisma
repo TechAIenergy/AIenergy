@@ -36,6 +36,7 @@ model Product {
   dimensions       String?
   weight           String?
   description      String
+  cardDescription  String?
   specs            Json?
   imageUrl         String?
   isFeatured       Boolean        @default(false)

@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
-import type { Product } from "@prisma/client";
+import { useActionState, useState } from "react";
+import { type Prisma, type Product } from "@prisma/client";
+import { Minus, Plus } from "lucide-react";
 
 import type { ProductActionState } from "@/app/admin/actions";
+import { RichTextEditor } from "@/components/rich-text-editor";
 
 type ProductFormProps = {
   product?: Product;
@@ -17,6 +19,36 @@ const initialState: ProductActionState = {
 
 export function AdminProductForm({ product, action }: ProductFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  const [specRows, setSpecRows] = useState(() => formatSpecsForRows(product?.specs));
+
+  const specsValue = specRows
+    .map(({ label, value }) => ({
+      label: label.trim(),
+      value: value.trim()
+    }))
+    .filter(({ label, value }) => label && value)
+    .map(({ label, value }) => `${label}: ${value}`)
+    .join("\n");
+
+  function updateSpecRow(index: number, field: "label" | "value", nextValue: string) {
+    setSpecRows((current) =>
+      current.map((row, rowIndex) => (rowIndex === index ? { ...row, [field]: nextValue } : row))
+    );
+  }
+
+  function addSpecRow() {
+    setSpecRows((current) => [...current, { label: "", value: "" }]);
+  }
+
+  function removeSpecRow(index: number) {
+    setSpecRows((current) => {
+      if (current.length === 1) {
+        return [{ label: "", value: "" }];
+      }
+
+      return current.filter((_, rowIndex) => rowIndex !== index);
+    });
+  }
 
   return (
     <form action={formAction} className="grid gap-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
@@ -51,8 +83,62 @@ export function AdminProductForm({ product, action }: ProductFormProps) {
         <label className="label" htmlFor="description">
           Description
         </label>
-        <textarea className="field min-h-32" id="description" name="description" minLength={20} required defaultValue={product?.description} />
+        <RichTextEditor id="description" name="description" defaultValue={product?.description} />
         <p className="mt-2 text-sm text-slate-500">Use at least 20 characters so product cards and SEO descriptions read properly.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="cardDescription">
+          Card description
+        </label>
+        <textarea
+          className="field min-h-28"
+          id="cardDescription"
+          name="cardDescription"
+          defaultValue={product?.cardDescription || ""}
+          placeholder="Short summary shown on product cards."
+        />
+        <p className="mt-2 text-sm text-slate-500">This controls the short text shown on the product card, separately from the main description.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="specs">
+          Additional specs
+        </label>
+        <input id="specs" name="specs" type="hidden" value={specsValue} readOnly />
+        <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          {specRows.map((row, index) => (
+            <div key={`spec-row-${index}`} className="grid gap-3 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_auto]">
+              <input
+                className="field"
+                type="text"
+                value={row.label}
+                placeholder="Label"
+                onChange={(event) => updateSpecRow(index, "label", event.target.value)}
+              />
+              <input
+                className="field"
+                type="text"
+                value={row.value}
+                placeholder="Value"
+                onChange={(event) => updateSpecRow(index, "value", event.target.value)}
+              />
+              <button
+                className="button-secondary h-11 w-11 px-0"
+                type="button"
+                onClick={() => removeSpecRow(index)}
+                aria-label={`Remove additional spec ${index + 1}`}
+              >
+                <Minus size={16} aria-hidden />
+              </button>
+            </div>
+          ))}
+          <div>
+            <button className="button-secondary h-10 text-sm" type="button" onClick={addSpecRow}>
+              <Plus size={16} aria-hidden />
+              Add spec
+            </button>
+          </div>
+        </div>
+        <p className="mt-2 text-sm text-slate-500">Each row becomes one `Additional specs` item on the product page.</p>
       </div>
       <div className="flex flex-wrap gap-5">
         <label className="flex items-center gap-2 font-semibold text-slate-700">
@@ -69,6 +155,16 @@ export function AdminProductForm({ product, action }: ProductFormProps) {
       </button>
     </form>
   );
+}
+
+function formatSpecsForRows(specs: Prisma.JsonValue | null | undefined) {
+  if (!specs || typeof specs !== "object" || Array.isArray(specs)) {
+    return [{ label: "", value: "" }];
+  }
+
+  return Object.entries(specs as Record<string, string>)
+    .map(([label, value]) => ({ label, value }))
+    .concat([{ label: "", value: "" }]);
 }
 
 function Field({

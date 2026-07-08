@@ -10,6 +10,7 @@ import { CompareProductPicker } from "@/components/compare-product-picker";
 import { InquiryForm } from "@/components/inquiry-form";
 import { formatCurrency } from "@/lib/format";
 import { getActiveProducts, getProductBySlug } from "@/lib/products";
+import { richTextToPlainText, sanitizeRichTextHtml } from "@/lib/rich-text";
 
 type ProductDetailProps = {
   params: Promise<{ slug: string }>;
@@ -25,10 +26,10 @@ export async function generateMetadata({ params }: ProductDetailProps): Promise<
 
   return {
     title: `${product.name} Price and Specs`,
-    description: `${product.name} solar battery information from AI Energy, including price, capacity, warranty, and inquiry options for Australian customers.`,
+    description: richTextToPlainText(product.description),
     openGraph: {
       title: `${product.name} | AI Energy`,
-      description: product.description,
+      description: richTextToPlainText(product.description),
       images: product.imageUrl ? [{ url: product.imageUrl }] : undefined
     }
   };
@@ -71,7 +72,15 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
       brand: item.brand,
       isSelected: compareProducts.some((compareProduct) => compareProduct.slug === item.slug)
     }));
-  const buildComparisonRows = (item: typeof product) => [
+  const buildComparisonRows = (item: {
+    price: typeof product.price;
+    capacity: string;
+    usableCapacity: string | null;
+    batteryChemistry: string | null;
+    warrantyYears: number | null;
+    dimensions: string | null;
+    weight: string | null;
+  }) => [
     { label: "Price", value: formatCurrency(item.price.toString()) },
     { label: "Capacity", value: item.capacity },
     { label: "Model", value: item.usableCapacity || "Confirm on inquiry" },
@@ -92,24 +101,28 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     brand: item.brand,
     rows: buildComparisonRows(item)
   }));
+  const descriptionHtml = sanitizeRichTextHtml(product.description);
 
   return (
     <>
       <section className="bg-white py-12">
-        <div className="container-shell grid gap-10 lg:grid-cols-[1fr_0.88fr]">
+        <div className="container-shell grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,0.98fr)]">
           <div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-mist-blue shadow-soft">
+            <div className="mx-auto max-w-[500px] rounded-[24px] bg-slate-50 p-4 shadow-soft ring-1 ring-slate-200/80 lg:max-w-[520px]">
               {product.imageUrl ? (
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  fill
-                  priority
-                  className="object-cover"
-                  sizes="(min-width: 1024px) 52vw, 100vw"
-                />
+                <div className="relative mx-auto aspect-square overflow-hidden rounded-[20px] bg-[#eef5f6]">
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    priority
+                    unoptimized
+                    className="object-contain object-center"
+                    sizes="(min-width: 1024px) 52vw, 100vw"
+                  />
+                </div>
               ) : (
-                <div className="flex h-full items-center justify-center text-energy-green">
+                <div className="flex aspect-square items-center justify-center rounded-[20px] bg-[#eef5f6] text-energy-green">
                   <Battery size={88} aria-hidden />
                 </div>
               )}
@@ -118,7 +131,6 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
           <div className="self-center">
             <p className="font-bold uppercase tracking-[0.16em] text-energy-green">{product.brand}</p>
             <h1 className="mt-2 text-4xl font-black leading-tight text-ink md:text-5xl">{product.name}</h1>
-            <p className="mt-5 text-lg leading-8 text-slate-600">{product.description}</p>
             <div className="mt-7 rounded-lg border border-slate-200 bg-slate-50 p-5">
               <div className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">Indicative price from</div>
               <div className="mt-1 text-4xl font-black text-ink">{formatCurrency(product.price.toString())}</div>
@@ -148,11 +160,9 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
       <section className="section-pad bg-mist-blue">
         <div className="container-shell grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
-            <p className="font-bold uppercase tracking-[0.16em] text-energy-green">Specifications</p>
+            <p className="text-lg font-bold uppercase tracking-[0.18em] text-energy-green md:text-xl">Specifications</p>
             <h2 className="mt-2 text-3xl font-black text-ink">Battery details</h2>
-            <p className="mt-4 text-slate-600">
-              Key specs customers often compare when choosing home solar battery storage in Australia.
-            </p>
+            <div className="rich-text-content mt-4 text-slate-600" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {specCards.map(({ label, value, Icon }) => (

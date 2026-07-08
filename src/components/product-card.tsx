@@ -4,8 +4,11 @@ import { Battery, ShieldCheck, Zap } from "lucide-react";
 import type { Product } from "@prisma/client";
 
 import { formatCurrency } from "@/lib/format";
+import { richTextToPlainText } from "@/lib/rich-text";
 
 export function ProductCard({ product }: { product: Product }) {
+  const descriptionText = product.cardDescription?.trim() || richTextToPlainText(product.description);
+
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-soft">
       <Link href={`/products/${product.slug}`} className="block">
@@ -25,7 +28,7 @@ export function ProductCard({ product }: { product: Product }) {
           <h2 className="mt-1 text-xl font-black text-ink">
             <Link href={`/products/${product.slug}`}>{product.name}</Link>
           </h2>
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{product.description}</p>
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{descriptionText}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="rounded-lg bg-slate-50 p-3">

@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { InquiryStatus } from "@prisma/client";
+import { InquiryStatus, Prisma } from "@prisma/client";
 import { del, put } from "@vercel/blob";
 
 import { clearAdminSession, requireAdmin, setAdminSession } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { richTextToPlainText, sanitizeRichTextHtml } from "@/lib/rich-text";
 
 export type ProductActionState = {
   ok: boolean;
@@ -38,6 +39,8 @@ const productSchema = z.object({
   dimensions: z.string().optional(),
   weight: z.string().optional(),
   description: z.string().trim().min(20, "Description must contain at least 20 characters."),
+  cardDescription: z.string().trim().optional(),
+  specs: z.string().optional(),
   imageUrl: z.string().trim().url("Image URL must be a valid URL.").optional().or(z.literal("")),
   isFeatured: z.boolean().default(false),
   isActive: z.boolean().default(false)
@@ -92,6 +95,8 @@ async function productDataFromForm(formData: FormData) {
     dimensions: formData.get("dimensions") || undefined,
     weight: formData.get("weight") || undefined,
     description: formData.get("description"),
+    cardDescription: formData.get("cardDescription") || undefined,
+    specs: formData.get("specs") || undefined,
     imageUrl: formData.get("imageUrl") || "",
     isFeatured: formData.get("isFeatured") === "on",
     isActive: formData.get("isActive") === "on"
@@ -105,6 +110,15 @@ async function productDataFromForm(formData: FormData) {
   }
 
   const slug = parsed.data.slug ? slugify(parsed.data.slug) : slugify(parsed.data.name);
+  const specs = parseProductSpecs(parsed.data.specs);
+  if (!specs.ok) return specs;
+  const description = sanitizeRichTextHtml(parsed.data.description);
+  if (richTextToPlainText(description).length < 20) {
+    return {
+      ok: false,
+      message: "Description must contain at least 20 characters."
+    } as const;
+  }
   const uploadedImage = await uploadPublicImage(formData.get("imageFile"), `products/${slug}`, "Product image");
   if (!uploadedImage.ok) return uploadedImage;
 
@@ -112,7 +126,10 @@ async function productDataFromForm(formData: FormData) {
     ok: true,
     data: {
       ...parsed.data,
+      description,
+      cardDescription: parsed.data.cardDescription || null,
       slug,
+      specs: specs.data ?? Prisma.DbNull,
       imageUrl: uploadedImage.url || parsed.data.imageUrl || null
     }
   } as const;
@@ -415,6 +432,43 @@ function getProductErrorMessage(error: z.ZodError<z.infer<typeof productSchema>>
     fieldErrors.imageUrl?.[0] ||
     "Please check the product form and try again."
   );
+}
+
+function parseProductSpecs(rawSpecs?: string) {
+  const lines = String(rawSpecs || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (!lines.length) {
+    return { ok: true, data: null } as const;
+  }
+
+  const entries: Record<string, string> = {};
+
+  for (const line of lines) {
+    const separatorIndex = line.indexOf(":");
+    if (separatorIndex === -1) {
+      return {
+        ok: false,
+        message: "Each additional spec must use the format `Label: Value`."
+      } as const;
+    }
+
+    const label = line.slice(0, separatorIndex).trim();
+    const value = line.slice(separatorIndex + 1).trim();
+
+    if (!label || !value) {
+      return {
+        ok: false,
+        message: "Each additional spec must include both a label and a value."
+      } as const;
+    }
+
+    entries[label] = value;
+  }
+
+  return { ok: true, data: entries } as const;
 }
 
 export async function updateInquiryStatus(formData: FormData) {

@@ -17,6 +17,7 @@ export const fallbackProducts: Product[] = [
     weight: "130 kg",
     description:
       "A premium home solar battery option for customers wanting integrated inverter capability, whole-home backup potential, and a well-known battery platform.",
+    cardDescription: "Premium battery platform with integrated inverter capability and whole-home backup potential.",
     specs: {
       "Backup support": "Site design dependent",
       "Scalable storage": "Additional units may be supported",
@@ -42,6 +43,7 @@ export const fallbackProducts: Product[] = [
     weight: "114 kg",
     description:
       "A modular solar battery system suited to Australian homes looking for flexible capacity, strong value, and trusted inverter compatibility.",
+    cardDescription: "Modular battery storage for homes seeking flexible capacity and strong value.",
     specs: {
       "System type": "Modular battery storage",
       "Expansion": "Expandable with compatible modules",
@@ -67,6 +69,7 @@ export const fallbackProducts: Product[] = [
     weight: "167 kg",
     description:
       "A scalable battery storage platform for homeowners who want proven LFP chemistry and broad compatibility with selected inverter ecosystems.",
+    cardDescription: "Scalable LFP storage designed for inverter flexibility and dependable home backup.",
     specs: {
       "System type": "High-voltage modular battery",
       "Chemistry benefit": "Cobalt-free LFP design",
